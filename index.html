@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora Sucroenergética</title>
+<meta name="description" content="Calculadora técnica para usinas de açúcar e etanol: PCTS, ATR, RTC, moenda, vapor, evaporação, cozimento, mel final e alcoolometria.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sucro Calc">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1d5c3a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE: técnico e direto, como a folha de cálculo do laboratório da usina
+   IDEA: a prancheta do PCTS e do balanço de fábrica, no bolso
+   PICTURE: o resultado principal em número grande no topo de cada cálculo
+   COLOUR/TYPE: verde-cana dominante, branco-açúcar, âmbar de melaço no resultado; Barlow Condensed + Barlow
+   LAYOUT: lista agrupada estilo iOS; detalhe com resultado em cima e campos abaixo (2 colunas acima de 900px) */
+:root{--bg:#f6f8f4;--card:#ffffff;--ink:#10221a;--muted:#56685d;--line:#dbe4d9;--cane:#1d5c3a;--cane2:#174a2f;--cane-ink:#ffffff;--leaf:#2a7449;--amber:#a85f08;--amber-bg:#fcf0dc;--err:#b3261e;--field:#f0f4ee;
+--fd:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--fb:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1510;--card:#13211a;--ink:#e4ede6;--muted:#9bb0a3;--line:#24392d;--cane:#133f28;--cane2:#0f3220;--cane-ink:#eaf5ee;--leaf:#6cc08f;--amber:#f2a73b;--amber-bg:#2b200f;--err:#ff8a80;--field:#0e1a14;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1510;--card:#13211a;--ink:#e4ede6;--muted:#9bb0a3;--line:#24392d;--cane:#133f28;--cane2:#0f3220;--cane-ink:#eaf5ee;--leaf:#6cc08f;--amber:#f2a73b;--amber-bg:#2b200f;--err:#ff8a80;--field:#0e1a14;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--fb);overflow-x:clip;padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{background:var(--cane);color:var(--cane-ink);padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:20px}
+.top h1{font:700 clamp(32px,7vw,48px)/1.02 var(--fd);margin:0;text-wrap:balance;letter-spacing:.2px}
+.top p{margin:6px 0 16px;opacity:.85;font-size:15px}
+.search{width:100%;font:16px var(--fb);padding:12px 14px 12px 40px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:var(--cane-ink);outline:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%23ffffff' stroke-opacity='.75' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:13px 50%}
+.search::placeholder{color:var(--cane-ink);opacity:.7}
+.search:focus{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+.grp{margin-top:24px}
+.grp h2{font:600 14px/1.2 var(--fb);color:var(--muted);margin:0 4px 8px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 14px;min-height:56px;color:var(--ink);font:inherit;cursor:pointer;text-decoration:none}
+.row:first-child{border-top:0}
+.row:hover{background:var(--field)}
+.row:focus-visible{outline:3px solid var(--leaf);outline-offset:-3px}
+.rt{display:block;font-weight:600;font-size:16px}
+.rs{display:block;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rx{flex:1}
+.chev{flex:none;color:var(--muted)}
+.empty{padding:28px 4px;color:var(--muted)}
+.bar{position:sticky;top:0;z-index:5;background:var(--cane);color:var(--cane-ink);padding-top:env(safe-area-inset-top,0px)}
+.bar .wrap{display:flex;align-items:center;gap:8px;min-height:52px}
+.back{background:none;border:0;color:var(--cane-ink);font:600 17px var(--fb);display:flex;align-items:center;gap:2px;padding:10px 8px 10px 0;cursor:pointer;min-height:44px}
+.back:focus-visible{outline:2px solid var(--cane-ink);border-radius:8px}
+.bar .g{margin-left:auto;font-size:13px;opacity:.8;text-align:right}
+.head{background:var(--cane);color:var(--cane-ink);padding-bottom:22px;margin-top:-2px;padding-top:2px}
+.head h1{font:700 clamp(30px,6.5vw,44px)/1.05 var(--fd);margin:4px 0 0;text-wrap:balance}
+.det{display:grid;gap:20px;margin-top:-12px}
+@media(min-width:900px){.det{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.res{position:sticky;top:72px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.hero{background:var(--amber-bg);border-color:transparent}
+.hl{font-size:14px;font-weight:600;color:var(--amber)}
+.hv{font:700 clamp(44px,13vw,72px)/1 var(--fd);color:var(--ink);margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hu{font:600 20px var(--fd);color:var(--muted);margin-left:6px}
+.more{display:grid;gap:0;margin-top:14px;border-top:1px solid color-mix(in srgb,var(--amber) 25%,transparent)}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--amber) 18%,transparent)}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--ink);font-size:15px}
+.kv b{font:600 19px var(--fd);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.kv small{font:500 14px var(--fb);color:var(--muted);margin-left:4px}
+.err{color:var(--err);font-weight:600;margin-top:8px}
+.scroll{overflow-x:auto;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:13px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{font:600 15px var(--fb);min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn:focus-visible{outline:3px solid var(--leaf)}
+.btn.pri{background:var(--cane);color:var(--cane-ink);border-color:transparent}
+.inp h2,.note h2{font:700 22px/1.1 var(--fd);margin:0 0 12px}
+.f{display:grid;gap:4px;margin-bottom:12px}
+.f label{font-size:14px;font-weight:600;color:var(--muted)}
+.fw{display:flex;align-items:center;background:var(--field);border:1px solid var(--line);border-radius:12px}
+.fw:focus-within{border-color:var(--leaf);box-shadow:0 0 0 3px color-mix(in srgb,var(--leaf) 25%,transparent)}
+.fw input,.fw select{flex:1;font:500 17px var(--fb);color:var(--ink);background:transparent;border:0;padding:12px;outline:none;min-height:48px;font-variant-numeric:tabular-nums;width:100%}
+.fw select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2356685d' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.fw select option{color:#10221a;background:#fff}
+.u{flex:none;padding-right:12px;color:var(--muted);font-size:14px;white-space:nowrap}
+.note p{margin:0 0 10px;font-size:15px;max-width:68ch}
+.note code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;background:var(--field);padding:1px 5px;border-radius:6px;overflow-wrap:anywhere}
+.foot{color:var(--muted);font-size:13px;margin-top:28px;max-width:70ch}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const R=(l,v,u,d)=>({l,v,u,d});
+const cana=(S,B,F)=>{const C=1.0313-0.00575*F,k=(1-0.01*F)*C,Q=100*S/B,AR=3.641-0.0343*Q;return{C,k,Q,AR,PC:S*k,BC:B*k,ARC:AR*k}};
+const IC=[['s','Pol do caldo (S)','%',17.38],['b','Brix do caldo (B)','%',21],['f','Fibra % cana (F)','%',12.5]];
+const sjm=(S,J,M)=>100*S*(J-M)/(J*(S-M));
+const lat=T=>(2501-2.361*T)/4.1868;
+const GT=[[0,0],[10,8.01],[20,16.21],[30,24.61],[40,33.3],[50,42.43],[60,52.09],[70,62.39],[80,73.48],[90,85.66],[91,87.03],[92,88.4],[93,89.72],[94,91.06],[95,92.41],[96,93.84],[97,95.31],[98,96.82],[99,98.39],[100,100]];
+const interp=(x,a,b)=>{for(let i=1;i<GT.length;i++){const p=GT[i-1],q=GT[i];if(x<=q[a]){return p[b]+(x-p[a])*(q[b]-p[b])/(q[a]-p[a])}}return NaN};
+const gl2inpm=g=>g<0||g>100?NaN:interp(g,0,1), inpm2gl=m=>m<0||m>100?NaN:interp(m,1,0);
+const dens=(g,m)=>g<=0?0.9982:0.78924*g/m;
+const E1='Confira os valores: alguma divisão ficou sem sentido físico.';
+
+const heat=v=>{
+  if(!(v.tv>v.t2&&v.t2>v.t1))return{err:'A temperatura do vapor deve ser maior que a de saída do caldo, e a de saída maior que a de entrada.'};
+  const cp=1-0.006*v.bx,Q=v.q*1000*cp*(v.t2-v.t1),lm=(v.t2-v.t1)/Math.log((v.tv-v.t1)/(v.tv-v.t2)),A=Q/(v.u*lm);
+  return[R('Área de troca necessária',A*(1+v.fs/100),'m²',0),R('Área sem margem de incrustação',A,'m²',0),R('Calor transferido',Q/1e6,'Gcal/h',2),R('ΔT médio logarítmico',lm,'°C',1),R('Consumo de vapor de aquecimento',Q/lat(v.tv)/1000,'t/h',1),R('Calor específico do caldo',cp,'kcal/kg·°C',3)]};
+const heatIn=(t1,t2,tv,u)=>[['q','Vazão de caldo','t/h',500],['bx','Brix do caldo','%',15],['t1','Temperatura de entrada do caldo','°C',t1],['t2','Temperatura de saída do caldo','°C',t2],['tv','Temperatura do vapor de aquecimento','°C',tv],['u','Coeficiente global de troca (U)','kcal/m²·h·°C',u],['fs','Margem para incrustação','%',10]];
+const heatNote='Q = m × cp × (t₂ − t₁), com cp do caldo = 1 − 0,006 × Brix (kcal/kg·°C). Para vapor condensando a T_v: ΔT_ml = (t₂ − t₁) / ln[(T_v − t₁)/(T_v − t₂)]. Área A = Q / (U × ΔT_ml), acrescida da margem para incrustação.|Valores usuais de U em aquecedores casco-tubo: 500 a 800 kcal/m²·h·°C, conforme velocidade do caldo (1,5 a 2,0 m/s) e limpeza. Consumo de vapor = Q / calor latente na temperatura do vapor.';
+
+const pan=(m,c,sv,vu)=>({i:[['m','Massa cozida produzida','t/h',m],['rho','Densidade da massa cozida','t/m³',1.5],['c','Duração do cozimento','h',c],['d','Descarga, limpeza e espera','h',0.5],['sv','Relação superfície/volume do cozedor','m²/m³',sv],['vu','Volume útil de cada cozedor','m³',vu]],
+  f:v=>{const vh=v.m/v.rho,V=vh*(v.c+v.d),A=V*v.sv,n=Math.ceil(V/v.vu);return[R('Superfície de aquecimento necessária',A,'m²',0),R('Volume útil total de cozedores',V,'m³',1),R('Cozedores necessários',n,'un.',0),R('Superfície de cada cozedor',v.vu*v.sv,'m²',0),R('Massa produzida em volume',vh,'m³/h',1)]},
+  n:'Volume útil = (massa ÷ densidade) × (tempo de cozimento + tempo de descarga e limpeza). Superfície de aquecimento = volume útil × relação S/V.|Relação S/V usual em cozedores a vapor de calandra: 5 a 7 m²/m³. Tempos típicos: massa A 3 a 4 h, massa B 4 a 6 h, massa C 6 a 10 h (fora a cristalização).'});
+
+const C=[
+/* ---------- análise da cana ---------- */
+{id:'pol-caldo',g:'Análise da cana (PCTS)',t:'Pol do caldo',s:'S = LPb × (0,2605 − 0,0009882 × B)',
+ i:[['tp','Clarificante usado na leitura','','al',[['al','Octapol / alumínio (LAl)'],['pb','Subacetato de chumbo (LPb)']]],['l','Leitura sacarimétrica','°Z',72],['b','Brix do caldo (B)','%',21]],
+ f:v=>{const lpb=v.tp==='al'?1.00621*v.l+0.05117:v.l,S=lpb*(0.2605-0.0009882*v.b);return[R('Pol do caldo (S)',S,'%',2),R('Leitura equivalente em chumbo (LPb)',lpb,'°Z',2),R('Pureza do caldo (Q)',100*S/v.b,'%',2)]},
+ n:'Sistema CONSECANA/PCTS. Com clarificante à base de alumínio, a leitura é convertida: LPb = 1,00621 × LAl + 0,05117.|Pol do caldo: S = LPb × (0,2605 − 0,0009882 × B). Pureza aparente: Q = 100 × S / B.'},
+{id:'fibra',g:'Análise da cana (PCTS)',t:'Fibra % cana',s:'F = 0,08 × PBU + 0,876',
+ i:[['m','Método','','c',[['c','CONSECANA (peso do bolo úmido)'],['t','Tanimoto (bolo úmido e seco)']]],['pbu','Peso do bolo úmido (PBU)','g',140],['pbs','Peso do bolo seco (PBS)','g',70,null,v=>v.m==='t'],['b','Brix do caldo (B)','%',21,null,v=>v.m==='t']],
+ f:v=>{const F=v.m==='c'?0.08*v.pbu+0.876:(100*v.pbs-v.pbu*v.b)/(5*(100-v.b));return[R('Fibra % cana (F)',F,'%',2),R('Fração sólida da cana (1 − 0,01F)',1-0.01*F,'',4),R('Coeficiente C = 1,0313 − 0,00575F',1.0313-0.00575*F,'',4)]},
+ n:'CONSECANA: F = 0,08 × PBU + 0,876, com PBU em gramas do bolo úmido da prensa hidráulica (500 g de amostra, 250 kgf/cm², 1 min).|Tanimoto: F = (100 × PBS − PBU × B) / (5 × (100 − B)).'},
+{id:'brix-cana',g:'Análise da cana (PCTS)',t:'Brix cana',s:'Brix cana = B × (1 − 0,01F) × C',i:IC.filter(x=>x[0]!=='s'),
+ f:v=>{const k=cana(1,v.b,v.f);return[R('Brix % cana',v.b*k.k,'%',2),R('Coeficiente C',k.C,'',4),R('Fator de transformação (1 − 0,01F) × C',k.k,'',4)]},
+ n:'C = 1,0313 − 0,00575 × F converte o caldo extraído pela prensa para o caldo absoluto da cana. Brix cana = B × (1 − 0,01 × F) × C.'},
+{id:'pol-cana',g:'Análise da cana (PCTS)',t:'Pol cana (PC)',s:'PC = S × (1 − 0,01F) × C',i:IC,
+ f:v=>{const k=cana(v.s,v.b,v.f);return[R('Pol % cana (PC)',k.PC,'%',2),R('Brix % cana',k.BC,'%',2),R('Coeficiente C',k.C,'',4)]},
+ n:'PC = S × (1 − 0,01 × F) × C, com C = 1,0313 − 0,00575 × F (CONSECANA).'},
+{id:'pureza-cana',g:'Análise da cana (PCTS)',t:'Pureza da cana',s:'Q = 100 × PC / Brix cana',i:IC,
+ f:v=>{const k=cana(v.s,v.b,v.f);return[R('Pureza da cana',100*k.PC/k.BC,'%',2),R('Pol % cana',k.PC,'%',2),R('Brix % cana',k.BC,'%',2)]},
+ n:'Pureza = 100 × Pol cana / Brix cana. Como os dois usam o mesmo fator (1 − 0,01F) × C, a pureza da cana é igual à pureza do caldo: 100 × S / B.'},
+{id:'ar-cana',g:'Análise da cana (PCTS)',t:'AR % cana (estimativa ARC)',s:'AR = 3,641 − 0,0343 × Q',i:IC,
+ f:v=>{const k=cana(v.s,v.b,v.f);return[R('AR % cana (ARC)',k.ARC,'%',3),R('AR % caldo',k.AR,'%',3),R('Pureza do caldo (Q)',k.Q,'%',2)]},
+ n:'Estimativa CONSECANA dos açúcares redutores pela pureza: AR caldo = 3,641 − 0,0343 × Q. AR cana: ARC = AR × (1 − 0,01 × F) × C.'},
+{id:'art-cana',g:'Análise da cana (PCTS)',t:'ART % cana',s:'ART = PC / 0,95 + ARC',i:IC,
+ f:v=>{const k=cana(v.s,v.b,v.f),A=k.PC/0.95+k.ARC;return[R('ART % cana',A,'%',2),R('ART por tonelada',10*A,'kg/t',1),R('Pol % cana (PC)',k.PC,'%',2),R('AR % cana (ARC)',k.ARC,'%',3)]},
+ n:'Açúcares redutores totais: ART = PC / 0,95 + ARC. O fator 1/0,95 = 1,0526 converte sacarose em açúcares invertidos (342,3 → 360,3 g/mol).'},
+{id:'atr',g:'Análise da cana (PCTS)',t:'Estimativa ATR e ART',s:'ATR = 10 × 0,88 × (1,0526 × PC + ARC)',i:IC.concat([['e','Eficiência industrial padrão','%',88]]),
+ f:v=>{const k=cana(v.s,v.b,v.f),ATR=10*v.e/100*(1.0526*k.PC+k.ARC);return[R('ATR',ATR,'kg/t',2),R('ART estimado',10*(1.0526*k.PC+k.ARC),'kg/t',2),R('Pol % cana (PC)',k.PC,'%',2),R('AR % cana (ARC)',k.ARC,'%',3),R('Pureza',k.Q,'%',2)]},
+ n:'CONSECANA: ATR = 9,26288 × PC + 8,8 × ARC (kg/t), que equivale a 10 × 0,88 × (1,0526 × PC + ARC), considerando 12% de perdas industriais padrão.|Altere a eficiência para simular outra referência de perdas.'},
+/* ---------- moenda ---------- */
+{id:'bagaco',g:'Moenda e extração',t:'Produção de bagaço',s:'Bagaço = moagem × F cana / F bagaço',
+ i:[['tch','Moagem horária','t/h',500],['f','Fibra % cana','%',12.5],['fb','Fibra % bagaço','%',46],['h','Horas efetivas por dia','h',22]],
+ f:v=>{const B=v.tch*v.f/v.fb;return[R('Bagaço produzido',B,'t/h',1),R('Bagaço % cana',100*v.f/v.fb,'%',2),R('Bagaço por dia',B*v.h,'t/dia',0),R('Bagaço por tonelada de cana',1000*v.f/v.fb,'kg/t',0)]},
+ n:'Como a fibra passa inteira para o bagaço: bagaço (t/h) = moagem × (fibra % cana / fibra % bagaço).'},
+{id:'embebicao',g:'Moenda e extração',t:'Embebição % cana e % fibra',s:'Emb % fibra = água / fibra × 100',
+ i:[['a','Água de embebição','t/h',156],['tch','Moagem horária','t/h',500],['f','Fibra % cana','%',12.5]],
+ f:v=>{const fib=v.tch*v.f/100;return[R('Embebição % fibra',100*v.a/fib,'%',1),R('Embebição % cana',100*v.a/v.tch,'%',1),R('Fibra moída',fib,'t/h',1)]},
+ n:'Embebição % cana = água ÷ moagem × 100. Embebição % fibra = água ÷ (moagem × fibra % cana ÷ 100) × 100. Faixa usual: 200 a 300% da fibra (25 a 35% da cana).'},
+{id:'balanco-moenda',g:'Moenda e extração',t:'Água de embebição, bagaço e caldo misto',s:'Caldo misto = cana + água − bagaço',
+ i:[['tch','Moagem horária','t/h',500],['f','Fibra % cana','%',12.5],['fb','Fibra % bagaço','%',46],['e','Embebição desejada % fibra','%',250]],
+ f:v=>{const a=v.tch*v.f/100*v.e/100,B=v.tch*v.f/v.fb,cm=v.tch+a-B;return[R('Caldo misto',cm,'t/h',1),R('Água de embebição',a,'t/h',1),R('Bagaço',B,'t/h',1),R('Embebição % cana',100*a/v.tch,'%',1),R('Caldo misto % cana',100*cm/v.tch,'%',1),R('Bagaço % cana',100*B/v.tch,'%',1)]},
+ n:'Balanço de massa da moenda: cana + água de embebição = caldo misto + bagaço.|Água = moagem × fibra% × embebição % fibra. Bagaço = moagem × fibra cana / fibra bagaço.'},
+{id:'rendimento-caldo',g:'Moenda e extração',t:'Rendimento do caldo misto',s:'Caldo misto % cana e extração de pol',
+ i:[['tch','Moagem horária','t/h',500],['cm','Caldo misto medido','t/h',520],['pcm','Pol % caldo misto','%',13.5],['bcm','Brix % caldo misto','%',15.5],['pc','Pol % cana (PC)','%',14.59]],
+ f:v=>{const pol=v.cm*v.pcm/100;return[R('Rendimento do caldo misto',100*v.cm/v.tch,'% cana',1),R('Extração de pol',100*pol/(v.tch*v.pc/100),'%',2),R('Pol no caldo misto',pol,'t/h',2),R('Pureza do caldo misto',100*v.pcm/v.bcm,'%',2),R('Caldo misto por tonelada',1000*v.cm/v.tch,'kg/t',0)]},
+ n:'Rendimento = caldo misto ÷ cana × 100. Extração de pol = pol no caldo misto ÷ pol na cana × 100.'},
+{id:'torta',g:'Moenda e extração',t:'Torta produzida e perda de açúcar',s:'Perda = torta × pol torta',
+ i:[['tch','Moagem horária','t/h',500],['kt','Torta por tonelada de cana','kg/t',35],['pt','Pol % torta','%',1.2],['pc','Pol % cana (PC)','%',14.59],['h','Horas efetivas por dia','h',22]],
+ f:v=>{const T=v.tch*v.kt/1000,P=T*v.pt/100;return[R('Perda de pol na torta',100*P/(v.tch*v.pc/100),'% pol cana',3),R('Torta produzida',T,'t/h',1),R('Torta por dia',T*v.h,'t/dia',0),R('Pol perdida',P*1000,'kg/h',0),R('Pol perdida por tonelada de cana',v.kt*v.pt/100,'kg/t',3),R('Açúcar equivalente perdido por dia',P*v.h/0.995*20,'sacos 50 kg',0)]},
+ n:'Torta (t/h) = moagem × kg torta/t ÷ 1000. Pol perdida = torta × pol % torta. Perda % pol cana = pol perdida ÷ (moagem × PC) × 100. Açúcar equivalente considera pol de 99,5%.'},
+/* ---------- produção ---------- */
+{id:'acucar-pol',g:'Capacidade de produção',t:'Açúcar pela pol',s:'Açúcar = cana × PC × Ext × Rec ÷ pol açúcar',
+ i:[['tch','Moagem horária','t/h',500],['pc','Pol % cana (PC)','%',14.59],['ex','Extração de pol na moenda','%',96],['rc','Recuperação da fábrica (SJM ou real)','%',88],['mx','Mix para açúcar','%',50],['pa','Pol do açúcar','%',99.5],['h','Horas efetivas por dia','h',22]],
+ f:v=>{const a=v.tch*v.pc/100*v.ex/100*v.rc/100*v.mx/100/(v.pa/100);return[R('Produção de açúcar',a,'t/h',2),R('Produção diária',a*v.h,'t/dia',0),R('Sacos de 50 kg por dia',a*v.h*20,'sacos',0),R('Açúcar por tonelada de cana',1000*a/v.tch,'kg/t',1)]},
+ n:'Açúcar (t/h) = moagem × PC × extração × recuperação × mix ÷ pol do açúcar.|Use a recuperação SJM para o teórico ou o histórico da fábrica para o real.'},
+{id:'acucar-atr',g:'Capacidade de produção',t:'Açúcar pelo ATR',s:'Açúcar = ATR × mix ÷ 1,0495',
+ i:[['tch','Moagem horária','t/h',500],['atr','ATR da cana','kg/t',140],['mx','Mix para açúcar','%',50],['ri','Rendimento industrial sobre o ATR','%',100],['fa','ATR por kg de açúcar','kg/kg',1.0495],['h','Horas efetivas por dia','h',22]],
+ f:v=>{const a=v.tch*v.atr*v.ri/100*v.mx/100/v.fa/1000;return[R('Produção de açúcar',a,'t/h',2),R('Produção diária',a*v.h,'t/dia',0),R('Sacos de 50 kg por dia',a*v.h*20,'sacos',0),R('Açúcar por tonelada de cana',1000*a/v.tch,'kg/t',1),R('ATR destinado ao açúcar',v.tch*v.atr*v.mx/100/1000,'t/h',2)]},
+ n:'CONSECANA: 1 kg de açúcar branco equivale a 1,0495 kg de ATR. Açúcar = moagem × ATR × mix ÷ 1,0495.|O ATR CONSECANA já desconta 12% de perdas padrão; mantenha 100% ou ajuste para a eficiência real da usina.'},
+{id:'etanol',g:'Capacidade de produção',t:'Etanol hidratado e anidro',s:'Hidratado = ATR ÷ 1,6913 · Anidro = ATR ÷ 1,7651',
+ i:[['m','Método','','c',[['c','Fatores CONSECANA'],['e','Estequiométrico (0,6475 L/kg)']]],['tch','Moagem horária','t/h',500],['atr','ATR (ou ART recuperado) da cana','kg/t',140],['mx','Mix para etanol','%',50],['ef','Eficiência de fermentação','%',90,null,v=>v.m==='e'],['ed','Eficiência de destilação','%',99.5,null,v=>v.m==='e'],['gh','Teor do hidratado','°GL',95.1,null,v=>v.m==='e'],['ga','Teor do anidro','°GL',99.6,null,v=>v.m==='e'],['h','Horas efetivas por dia','h',22]],
+ f:v=>{const atr=v.tch*v.atr*v.mx/100;let hi,an;if(v.m==='c'){hi=atr/1.6913;an=atr/1.7651}else{const p=atr*0.6475*v.ef/100*v.ed/100;hi=p/(v.gh/100);an=p/(v.ga/100)}
+  return[R('Etanol hidratado',hi*v.h/1000,'m³/dia',1),R('Etanol hidratado por hora',hi/1000,'m³/h',2),R('ou etanol anidro',an*v.h/1000,'m³/dia',1),R('Anidro por hora',an/1000,'m³/h',2),R('Hidratado por tonelada de cana',hi/v.tch,'L/t',1),R('Anidro por tonelada de cana',an/v.tch,'L/t',1)]},
+ n:'CONSECANA: 1 L de hidratado = 1,6913 kg de ATR; 1 L de anidro = 1,7651 kg de ATR (já com as perdas padrão de fermentação e destilação).|Estequiométrico: 1 kg de ART gera 0,5111 kg de etanol = 0,6475 L a 20 °C, multiplicado pelas eficiências e dividido pelo teor alcoólico. Os volumes de hidratado e anidro são alternativos, não somados.'},
+{id:'rtc',g:'Capacidade de produção',t:'RTC — recuperado total corrigido',s:'RTC = ART nos produtos ÷ ART da cana × 100',
+ i:[['cm','Cana processada no período','t',12000],['art','ART % cana processada','%',15.5],['ks','Açúcar produzido, corrigido pelo Δ de estoque','kg',840000],['lh','Etanol hidratado produzido','L',550000],['gh','Teor do hidratado','°GL',95.1],['la','Etanol anidro produzido','L',0],['ga','Teor do anidro','°GL',99.6],['lm','Etanol teórico do mel final (Δ estoque, saídas − entradas)','L',0],['fs','ART por saco de 50 kg','kg',52.63],['eg','EGD de referência','%',92]],
+ f:v=>{const ac=v.cm*1000*v.art/100,aa=v.ks/50*v.fs,lec=v.lh*v.gh/100+v.la*v.ga/100+v.lm,fe=0.6475*v.eg/100,ae=lec/fe,r=100*(aa+ae)/ac;
+  return[R('RTC Fermentec',r,'%',2),R('ART na cana processada (KG_ART_CP)',ac/1000,'t',1),R('ART no açúcar',aa/1000,'t',1),R('ART no etanol',ae/1000,'t',1),R('Sacos de 50 kg',v.ks/50,'sacos',0),R('Etanol absoluto (L_EC)',lec,'L',0),R('Fator do etanol (0,6475 × EGD)',fe,'L/kg',4),R('ART não recuperado',(ac-aa-ae)/v.cm,'kg/t cana',2),R('Mix açúcar (base ART recuperado)',100*aa/(aa+ae),'%',1)]},
+ n:'Recuperado Total Corrigido (Fermentec, 2003), conforme “Cálculos na Agroindústria da Cana-de-açúcar”, 3ª ed., p. 264.|RTC = [ (KG_S_APdΔPr ÷ 50) × 52,63 + L_EC ÷ 0,5957 ] ÷ KG_ART_CP, que é o mesmo que [ KG_S_APdΔPr ÷ 0,95 + L_EC ÷ (0,6475 × 0,92) ] ÷ KG_ART_CP.|52,63 converte o saco de 50 kg de açúcar em ART (50 ÷ 0,95). 0,5957 é a eficiência geral da destilaria (EGD) arbitrada em 92% multiplicada por 0,6475 (ART em etanol). L_EC são os litros de etanol absoluto.|A Fermentec converte o mel final em estoque e as entradas e saídas de mel em volume teórico de etanol, pelo ART do mel e a EGD média; informe esse volume no campo próprio. Dividir o etanol por 0,5957 compensa o mix das usinas que produzem mais etanol. O RIT STAB usa o mesmo conceito com EGD de 90% e resultado em sacarose total.'},
+{id:'sjm',g:'Capacidade de produção',t:'SJM — recuperação teórica',s:'SJM = 100 × S(J − M) / [J(S − M)]',
+ i:[['s','Pureza do açúcar (S)','%',99.6],['j','Pureza do caldo ou xarope (J)','%',85],['mm','Pureza do mel final (M)','%',58]],
+ f:v=>{const r=sjm(v.s,v.j,v.mm);return[R('Recuperação SJM',r,'% da pol',2),R('Pol para o mel final',100-r,'% da pol',2),R('Sólidos para o açúcar',100*(v.j-v.mm)/(v.s-v.mm),'% dos sólidos',2),R('Sólidos para o mel',100*(v.s-v.j)/(v.s-v.mm),'% dos sólidos',2)]},
+ n:'Fórmula SJM (Sugar, Juice, Molasses), também chamada de Winter–Carp: recuperação teórica de sacarose no açúcar a partir das purezas do açúcar (S), do caldo (J) e do mel final (M).'},
+/* ---------- vapor ---------- */
+{id:'moagem-vapor',g:'Vapor e energia',t:'Moagem pelo vapor produzido',s:'Moagem = vapor ÷ consumo por tonelada',
+ i:[['v','Vapor disponível para o processo','t/h',250],['c','Consumo de vapor de processo','kg/t cana',450],['at','Aproveitamento de tempo','%',92]],
+ f:v=>{const t=v.v*1000/v.c;return[R('Capacidade de moagem',t,'t/h',0),R('Moagem diária',t*24*v.at/100,'t/dia',0),R('Vapor % cana',v.c/10,'%',1)]},
+ n:'Moagem (t/h) = vapor disponível (t/h) × 1000 ÷ consumo específico (kg vapor/t cana). Usinas com evaporação em múltiplo efeito e sangrias consomem de 350 a 500 kg/t; destilarias com mais etanol, de 450 a 550 kg/t.'},
+{id:'vapor-moagem',g:'Vapor e energia',t:'Vapor produzido pela moagem',s:'Vapor = bagaço × PCI × η ÷ (h_v − h_a)',
+ i:[['tch','Moagem horária','t/h',500],['f','Fibra % cana','%',12.5],['fb','Fibra % bagaço','%',46],['w','Umidade do bagaço','%',50],['sb','Pol % bagaço','%',2],['so','Sobra de bagaço','%',5],['eta','Rendimento da caldeira (PCI)','%',85],['hv','Entalpia do vapor','kJ/kg',3450],['ta','Temperatura da água de alimentação','°C',120]],
+ f:v=>{const B=v.tch*v.f/v.fb*(1-v.so/100),pci=4250-48.5*v.w-12*v.sb,pk=pci*4.1868,ha=4.1868*v.ta,r=pk*v.eta/100/(v.hv-ha),V=B*r;return[R('Vapor produzido',V,'t/h',1),R('Vapor por tonelada de cana',1000*V/v.tch,'kg/t',0),R('Relação vapor/bagaço',r,'kg/kg',2),R('Bagaço queimado',B,'t/h',1),R('PCI do bagaço',pci,'kcal/kg',0)]},
+ n:'PCI do bagaço (Hugot): PCI = 4250 − 48,5 × umidade − 12 × pol (kcal/kg).|Vapor = bagaço queimado × PCI × rendimento ÷ (entalpia do vapor − entalpia da água). Referências: 67 bar/520 °C ≈ 3450 kJ/kg; 42 bar/420 °C ≈ 3250 kJ/kg; 21 bar/300 °C ≈ 3020 kJ/kg.'},
+{id:'energia',g:'Vapor e energia',t:'Energia pelo vapor produzido',s:'Potência = vapor ÷ consumo específico',
+ i:[['v','Vapor para os turbogeradores','t/h',280],['ce','Consumo específico da turbina','kg/kWh',5.5],['tch','Moagem horária','t/h',500],['ci','Consumo interno de energia','kWh/t cana',28],['h','Horas de geração por dia','h',24]],
+ f:v=>{const P=v.v/v.ce,ci=v.tch*v.ci/1000,ex=P-ci;return[R('Potência gerada',P,'MW',1),R('Consumo interno',ci,'MW',1),R('Potência exportável',ex,'MW',1),R('Energia exportada por dia',ex*v.h,'MWh/dia',0),R('Energia exportada por tonelada',1000*ex/v.tch,'kWh/t',1)]},
+ n:'Potência (MW) = vapor (t/h) ÷ consumo específico (kg/kWh). Consumos usuais: contrapressão 21 bar → 2,5 bar: 9 a 12 kg/kWh; 67 bar contrapressão: 5,5 a 7 kg/kWh; condensação 67 bar: 3,8 a 4,5 kg/kWh.'},
+/* ---------- polímero ---------- */
+{id:'polimero-caldo',g:'Tratamento com polímero',t:'Polímero para tratamento de caldo',s:'Dosagem em ppm (g/t de caldo)',
+ i:[['q','Vazão de caldo','m³/h',450],['rho','Densidade do caldo','t/m³',1.06],['ds','Dosagem de polímero','ppm',3],['c','Concentração da solução','%',0.1],['vt','Volume do tanque de preparo','L',5000]],
+ f:v=>{const p=v.q*v.rho*v.ds/1000,s=p/(v.c/100),b=v.vt*v.c/100;return[R('Vazão da solução',s,'L/h',0),R('Polímero consumido',p,'kg/h',3),R('Polímero por dia',p*24,'kg/dia',1),R('Polímero por batelada',b,'kg',2),R('Autonomia do tanque',v.vt/s,'h',1)]},
+ n:'Polímero (kg/h) = vazão de caldo × densidade × dosagem (g/t) ÷ 1000. Vazão de solução = polímero ÷ concentração (densidade da solução ≈ 1 kg/L).|Prepare em água limpa a 0,05–0,1%, com agitação lenta e maturação de 30 a 60 min. Dosagens usuais no caldo: 2 a 5 ppm.'},
+{id:'polimero-gases',g:'Tratamento com polímero',t:'Polímero para lavagem de gases',s:'Dosagem em ppm (g/m³ de água)',
+ i:[['q','Vazão de água de lavagem','m³/h',800],['ds','Dosagem de polímero','ppm',1.5],['c','Concentração da solução','%',0.1],['vt','Volume do tanque de preparo','L',3000]],
+ f:v=>{const p=v.q*v.ds/1000,s=p/(v.c/100),b=v.vt*v.c/100;return[R('Vazão da solução',s,'L/h',0),R('Polímero consumido',p,'kg/h',3),R('Polímero por dia',p*24,'kg/dia',1),R('Polímero por batelada',b,'kg',2),R('Autonomia do tanque',v.vt/s,'h',1)]},
+ n:'Polímero (kg/h) = vazão de água (m³/h) × dosagem (g/m³) ÷ 1000. Vazão de solução = polímero ÷ concentração.|Na água dos lavadores de gases da caldeira, dosagens usuais de 0,5 a 3 ppm para flocular as cinzas no decantador.'},
+/* ---------- aquecimento ---------- */
+{id:'regenerador',g:'Aquecimento do caldo',t:'Regeneradores de caldo',s:'Troca líquido-líquido em contracorrente',
+ i:[['q','Vazão de caldo frio','t/h',500],['bx','Brix do caldo frio','%',15],['t1','Entrada do caldo frio','°C',35],['t2','Saída do caldo frio','°C',70],['th','Entrada do fluido quente','°C',95],['qh','Vazão do fluido quente','t/h',480],['cph','Calor específico do fluido quente','kcal/kg·°C',0.92],['u','Coeficiente global de troca (U)','kcal/m²·h·°C',900],['fs','Margem para incrustação','%',10]],
+ f:v=>{const cp=1-0.006*v.bx,Q=v.q*1000*cp*(v.t2-v.t1),tho=v.th-Q/(v.qh*1000*v.cph),d1=v.th-v.t2,d2=tho-v.t1;if(!(d1>0&&d2>0&&v.t2>v.t1))return{err:'Cruzamento de temperaturas: o fluido quente não aquece o caldo até essa temperatura. Aumente a vazão ou a temperatura do fluido quente.'};const lm=Math.abs(d1-d2)<1e-6?d1:(d1-d2)/Math.log(d1/d2),A=Q/(v.u*lm);
+  return[R('Área de troca necessária',A*(1+v.fs/100),'m²',0),R('Área sem margem de incrustação',A,'m²',0),R('Calor recuperado',Q/1e6,'Gcal/h',2),R('Saída do fluido quente',tho,'°C',1),R('ΔT médio logarítmico',lm,'°C',1)]},
+ n:'Q = m × cp × Δt do caldo frio (cp = 1 − 0,006 × Brix). Temperatura de saída do fluido quente pelo balanço de energia. ΔT_ml em contracorrente = (Δt₁ − Δt₂) / ln(Δt₁/Δt₂). Área = Q / (U × ΔT_ml).|Fluido quente: caldo clarificado, condensado ou vinhaça. U usual: 700 a 1000 kcal/m²·h·°C em casco-tubo; 1500 a 2500 em trocador a placas.'},
+{id:'aquecedor',g:'Aquecimento do caldo',t:'Aquecedores de caldo',s:'A = Q / (U × ΔT_ml)',i:heatIn(70,105,115,700),f:heat,n:heatNote},
+{id:'reaquecedor',g:'Aquecimento do caldo',t:'Reaquecedores de caldo',s:'Caldo clarificado antes da evaporação',i:heatIn(95,115,127,600),f:heat,n:heatNote+'|No reaquecedor, o caldo clarificado vai próximo ao ponto de ebulição do 1º efeito, com vapor de escape ou V1.'},
+/* ---------- evaporação ---------- */
+{id:'evaporacao',g:'Evaporação',t:'Área de evaporação por efeito',s:'1º ao 5º efeito, com sangrias',
+ i:[['n','Número de efeitos','','5',[['3','Triplo efeito'],['4','Quádruplo efeito'],['5','Quíntuplo efeito']]],['q','Vazão de caldo clarificado','t/h',500],['bi','Brix do caldo','%',15],['bf','Brix do xarope','%',65],['tv','Temperatura do vapor de escape','°C',127],['t1','Vapor do 1º efeito','°C',115],['t2','Vapor do 2º efeito','°C',105],['t3','Vapor do 3º efeito','°C',95],['t4','Vapor do 4º efeito','°C',82,null,v=>+v.n>=4],['t5','Vapor do 5º efeito','°C',55,null,v=>+v.n>=5],['b1','Sangria de V1','t/h',60],['b2','Sangria de V2','t/h',40],['b3','Sangria de V3','t/h',0,null,v=>+v.n>=4],['b4','Sangria de V4','t/h',0,null,v=>+v.n>=5]],
+ f:v=>{const n=+v.n,E=v.q*(1-v.bi/v.bf),T=[v.tv,v.t1,v.t2,v.t3,v.t4,v.t5],b=[v.b1,v.b2,v.b3,v.b4];let s=0;for(let j=0;j<n-1;j++)s+=(n-1-j)*b[j];const x=(E+s)/n,rows=[];let m=v.q,At=0,e=x;
+  for(let j=0;j<n;j++){if(j>0)e-=b[j-1];if(e<=0)return{err:'As sangrias são maiores que a evaporação possível. Reduza as sangrias.'};const dT=T[j]-T[j+1];if(!(dT>0))return{err:'As temperaturas precisam cair de um efeito para o seguinte.'};m-=e;const B=v.q*v.bi/m,Cd=0.001*(100-B)*(T[j]-54),A=e*1000/(Cd*dT);At+=A;rows.push([(j+1)+'º',e,B,Cd*dT,A])}
+  return[R('Área total de evaporação',At,'m²',0),R('Água evaporada',E,'t/h',1),R('Consumo de vapor de escape',x,'t/h',1),R('Economia de vapor',E/x,'kg/kg',2),{tb:['Efeito','Evap. t/h','Brix saída','kg/m²·h','Área m²'],r:rows.map(r=>[r[0],fm(r[1],1),fm(r[2],1),fm(r[3],1),fm(r[4],0)])}]},
+ n:'Água evaporada E = caldo × (1 − Brix caldo / Brix xarope). Pelo princípio de Rillieux, cada kg de vapor evapora cerca de 1 kg de água; com sangrias b, a evaporação do 1º efeito é x = [E + Σ (n − i) × bᵢ] / n e cada efeito seguinte evapora o anterior menos a sangria.|Taxa de evaporação pela fórmula de Dessin: C = 0,001 × (100 − Brix) × (T − 54) kg/m²·h·°C, com T a temperatura do vapor que aquece o efeito. Área = evaporação ÷ (C × ΔT). Elevação do ponto de ebulição não considerada.'},
+{id:'taxa-evaporacao',g:'Evaporação',t:'Taxa de evaporação',s:'kg de água por m² por hora',
+ i:[['q','Vazão de caldo','t/h',500],['bi','Brix de entrada','%',15],['bf','Brix de saída','%',65],['a','Área total de aquecimento','m²',9500]],
+ f:v=>{const E=v.q*(1-v.bi/v.bf);return[R('Taxa de evaporação',E*1000/v.a,'kg/m²·h',1),R('Água evaporada',E,'t/h',1),R('Evaporação % caldo',100*E/v.q,'%',1),R('Xarope produzido',v.q-E,'t/h',1)]},
+ n:'Água evaporada = caldo × (1 − Brix de entrada / Brix de saída). Taxa = água evaporada (kg/h) ÷ área (m²). Referência para quíntuplo efeito: 30 a 45 kg/m²·h no conjunto.'},
+/* ---------- cozimento ---------- */
+Object.assign({id:'massa-a',g:'Cozimento e cristalização',t:'Cozimento da massa A',s:'Superfície pela relação S/V'},pan(60,3.5,6,60)),
+Object.assign({id:'massa-b',g:'Cozimento e cristalização',t:'Cozimento da massa B',s:'Superfície pela relação S/V'},pan(25,5,5.5,50)),
+Object.assign({id:'massa-c',g:'Cozimento e cristalização',t:'Cozimento da massa C',s:'Superfície pela relação S/V'},pan(18,8,5,50)),
+{id:'cristais',g:'Cozimento e cristalização',t:'Cristais % massa cozida',s:'Bx × (Pm − Pmel) / (Pc − Pmel)',
+ i:[['bx','Brix da massa cozida','%',92],['pm','Pureza da massa','%',85],['pl','Pureza do mel (licor-mãe)','%',65],['pc','Pureza do cristal','%',99.5]],
+ f:v=>{const c=(v.pm-v.pl)/(v.pc-v.pl);return[R('Cristais % massa cozida',v.bx*c,'%',1),R('Cristais % sólidos',100*c,'%',1),R('Mel % massa cozida',100-v.bx*c,'%',1)]},
+ n:'Balanço de pureza: cristais % sólidos = (Pm − Pmel) / (Pc − Pmel) × 100. Cristais % massa = Brix da massa × essa fração.'},
+{id:'esgotamento',g:'Cozimento e cristalização',t:'Esgotamento das massas',s:'Queda de pureza e sacarose cristalizada',
+ i:[['pm','Pureza da massa cozida','%',85],['pl','Pureza do mel separado','%',65],['pc','Pureza do açúcar ou magma','%',99.5]],
+ f:v=>{const e=100*v.pc*(v.pm-v.pl)/(v.pm*(v.pc-v.pl));return[R('Queda de pureza',v.pm-v.pl,'pontos',1),R('Esgotamento (sacarose cristalizada)',e,'% da pol',1),R('Pol que segue no mel',100-e,'% da pol',1)]},
+ n:'Queda de pureza = pureza da massa − pureza do mel. Esgotamento = 100 × Pc × (Pm − Pmel) / [Pm × (Pc − Pmel)], a parte da sacarose da massa que cristalizou.|Metas usuais de queda: massa A 18 a 22 pontos; B 20 a 24; C 22 a 28 (mel final ≤ 58% de pureza).'},
+{id:'bhe',g:'Cozimento e cristalização',t:'Eficiência do cozimento (BHE)',s:'BHE = recuperação real ÷ SJM',
+ i:[['a','Açúcar produzido','t/h',45],['pa','Pol do açúcar','%',99.5],['pcm','Pol no caldo misto','t/h',60],['s','Pureza do açúcar','%',99.6],['j','Pureza do caldo misto','%',85],['mm','Pureza do mel final','%',58]],
+ f:v=>{const bhr=100*v.a*v.pa/100/v.pcm,r=sjm(v.s,v.j,v.mm);return[R('BHE',100*bhr/r,'%',1),R('Recuperação da fábrica (BHR)',bhr,'%',2),R('Recuperação teórica SJM',r,'%',2),R('Pol no açúcar',v.a*v.pa/100,'t/h',2)]},
+ n:'Boiling House Recovery: BHR = pol no açúcar ÷ pol no caldo misto × 100.|Boiling House Efficiency: BHE = BHR ÷ recuperação SJM × 100. Valores acima de 98% indicam fábrica bem conduzida.'},
+/* ---------- mel ---------- */
+{id:'melaco',g:'Mel final',t:'Produção de melaço ou mel final',s:'Pelo caldo, por balanço de pureza',
+ i:[['tch','Moagem horária','t/h',500],['cm','Caldo misto para a fábrica de açúcar','t/h',260],['bc','Brix do caldo misto','%',15.5],['j','Pureza do caldo','%',85],['s','Pureza do açúcar','%',99.6],['mm','Pureza do mel final','%',58],['bm','Brix do mel final','%',85]],
+ f:v=>{const sj=v.cm*v.bc/100,sm=sj*(v.s-v.j)/(v.s-v.mm),M=sm/(v.bm/100);return[R('Mel final',M,'t/h',2),R('Mel por tonelada de cana',1000*M/v.tch,'kg/t',1),R('Mel por dia (24 h)',M*24,'t/dia',0),R('Sólidos no mel',sm,'t/h',2),R('Sacarose no mel',M*v.bm*v.mm/1e4,'t/h',2)]},
+ n:'Sólidos do mel = sólidos do caldo × (S − J) / (S − M). Mel final = sólidos do mel ÷ Brix do mel. Informe só o caldo que vai para a fábrica de açúcar.'},
+{id:'mel-acucar',g:'Mel final',t:'Produção de mel final',s:'Pelo açúcar produzido',
+ i:[['a','Açúcar produzido','t/h',30],['ua','Umidade do açúcar','%',0.1],['s','Pureza do açúcar','%',99.6],['j','Pureza do caldo ou xarope','%',85],['mm','Pureza do mel final','%',58],['bm','Brix do mel final','%',85]],
+ f:v=>{const sa=v.a*(100-v.ua)/100,sm=sa*(v.s-v.j)/(v.j-v.mm),M=sm/(v.bm/100);return[R('Mel final',M,'t/h',2),R('Mel por tonelada de açúcar',1000*M/v.a,'kg/t',0),R('Mel por dia (24 h)',M*24,'t/dia',0),R('Sólidos no mel',sm,'t/h',2)]},
+ n:'Pelo balanço de sólidos e pureza: sólidos do mel = sólidos do açúcar × (S − J) / (J − M). Mel = sólidos ÷ Brix do mel.'},
+{id:'sacarose-melaco',g:'Mel final',t:'Sacarose % melaço',s:'Sacarose = Brix × pureza',
+ i:[['bm','Brix do melaço','%',85],['pz','Pureza real do melaço','%',58],['ar','AR % melaço','%',8]],
+ f:v=>{const sc=v.bm*v.pz/100,art=sc*1.0526+v.ar;return[R('Sacarose % melaço',sc,'%',2),R('ART % melaço',art,'%',2),R('ART por tonelada de melaço',10*art,'kg/t',0),R('Não-açúcares % melaço',v.bm-sc-v.ar,'%',2)]},
+ n:'Sacarose % melaço = Brix × pureza real ÷ 100 (use a pureza por sacarose, de Clerget ou HPLC, e não a pol, que subestima no melaço).|ART = sacarose × 1,0526 + AR.'},
+/* ---------- conversões ---------- */
+{id:'acucar-sacarose',g:'Conversões e estequiometria',t:'Açúcar comercial em sacarose',s:'Sacarose = açúcar × pol',
+ i:[['a','Açúcar comercial','t',1000],['pa','Pol do açúcar','%',99.5],['ar','AR % açúcar','%',0.05]],
+ f:v=>{const sc=v.a*v.pa/100;return[R('Sacarose',sc,'t',2),R('ART equivalente',sc*1.0526+v.a*v.ar/100,'t',2),R('ATR CONSECANA (1,0495 kg/kg)',v.a*1.0495,'t',2)]},
+ n:'Sacarose ≈ açúcar × pol ÷ 100. ART = sacarose × 1,0526 + AR. Para pagamento de cana, o CONSECANA usa 1,0495 kg ATR por kg de açúcar.'},
+{id:'pureza-acucar',g:'Conversões e estequiometria',t:'Pureza do açúcar',s:'Pureza = pol ÷ (100 − umidade)',
+ i:[['pa','Pol do açúcar','%',99.5],['u','Umidade do açúcar','%',0.08]],
+ f:v=>{const bx=100-v.u;return[R('Pureza do açúcar',100*v.pa/bx,'%',2),R('Brix (sólidos totais)',bx,'%',2),R('Não-açúcares',bx-v.pa,'%',2)]},
+ n:'Pureza aparente = pol ÷ Brix × 100, com Brix do açúcar = 100 − umidade.'},
+{id:'sacarose-ar',g:'Conversões e estequiometria',t:'Sacarose em açúcar invertido (ART)',s:'ART = sacarose × 1,0526',
+ i:[['s','Sacarose','kg',1000],['a','ART (açúcar invertido)','kg',1000]],
+ f:v=>[R('Açúcar invertido da sacarose',v.s*1.0526,'kg',2),R('Sacarose equivalente ao ART',v.a*0.95,'kg',2),R('Água consumida na inversão',v.s*18.015/342.3,'kg',2)],
+ n:'C₁₂H₂₂O₁₁ + H₂O → C₆H₁₂O₆ + C₆H₁₂O₆. 342,30 g de sacarose + 18,02 g de água geram 360,31 g de glicose e frutose: fator 1,0526 (ou 0,95 no sentido inverso).'},
+{id:'art-etanol',g:'Conversões e estequiometria',t:'ART em etanol e vice-versa',s:'1 kg ART → 0,6475 L de etanol',
+ i:[['art','ART','kg',1000],['ef','Eficiência de fermentação','%',90],['ed','Eficiência de destilação','%',99.5],['le','Etanol absoluto desejado','L',1000]],
+ f:v=>{const ef=v.ef/100*v.ed/100,L=v.art*0.6475*ef;return[R('Etanol absoluto produzido',L,'L',1),R('Teórico (100% de eficiência)',v.art*0.6475,'L',1),R('Massa de etanol produzida',v.art*0.5111*ef,'kg',1),R('CO₂ gerado',v.art*0.4889*v.ef/100,'kg',1),R('ART para o volume desejado',v.le/(0.6475*ef),'kg',1)]},
+ n:'C₆H₁₂O₆ → 2 C₂H₅OH + 2 CO₂. 180,16 g de ART geram 92,14 g de etanol (0,5111 kg/kg) e 88,02 g de CO₂ (0,4889 kg/kg). Com densidade do etanol de 0,78924 kg/L a 20 °C: 0,6475 L por kg de ART (rendimento de Gay-Lussac).'},
+{id:'invertido-alcool',g:'Conversões e estequiometria',t:'Açúcar invertido em álcool anidro ou hidratado',s:'E vice-versa, com teor alcoólico',
+ i:[['ai','Açúcar invertido (ART)','kg',1000],['ef','Eficiência de fermentação','%',90],['ed','Eficiência de destilação','%',99.5],['ga','Teor do anidro','°GL',99.6],['gh','Teor do hidratado','°GL',95.1],['tp','Álcool desejado (cálculo inverso)','','h',[['h','Hidratado'],['a','Anidro']]],['vl','Volume desejado','L',1000]],
+ f:v=>{const ef=v.ef/100*v.ed/100,p=v.ai*0.6475*ef,g=v.tp==='a'?v.ga:v.gh;return[R('Álcool hidratado',p/(v.gh/100),'L',1),R('ou álcool anidro',p/(v.ga/100),'L',1),R('Açúcar invertido para o volume desejado',v.vl*g/100/(0.6475*ef),'kg',1),R('Sacarose equivalente',v.vl*g/100/(0.6475*ef)*0.95,'kg',1)]},
+ n:'Álcool (L) = ART × 0,6475 × eficiências ÷ (°GL/100). No sentido inverso: ART = volume × °GL/100 ÷ (0,6475 × eficiências).|Hidratado (ANP): 92,5 a 94,6 °INPM ≈ 95,1 a 96,0 °GL. Anidro: mínimo 99,3 °INPM ≈ 99,6 °GL.'},
+{id:'alcoolometria',g:'Conversões e estequiometria',t:'Alcoolometria e relações estequiométricas',s:'°GL ↔ °INPM e densidade a 20 °C',
+ i:[['gl','Teor alcoólico em volume','°GL',95.1],['im','Teor alcoólico em massa','°INPM',99.3]],
+ f:v=>{const m=gl2inpm(v.gl),g=inpm2gl(v.im);return[R('°INPM correspondente',m,'% m/m',2),R('Densidade a 20 °C',dens(v.gl,m),'g/mL',4),R('°GL correspondente ao °INPM informado',g,'% v/v',2),R('Densidade a 20 °C (°INPM informado)',dens(g,v.im),'g/mL',4),R('Etanol por kg de ART',0.5111,'kg',4),R('Etanol por kg de ART',0.6475,'L',4),R('CO₂ por kg de ART',0.4889,'kg',4),R('ART por kg de sacarose',1.0526,'kg',4)]},
+ n:'°GL (% v/v) e °INPM (% m/m) a 20 °C, por interpolação na tabela alcoolométrica (OIML). Densidade da mistura = 0,78924 × °GL ÷ °INPM.|Relações estequiométricas: sacarose × 1,0526 = ART; ART × 0,5111 = etanol (kg); ART × 0,4889 = CO₂ (kg); 1 kg ART = 0,6475 L de etanol absoluto.'}
+];
+
+const fm=(x,d)=>typeof x==='number'&&isFinite(x)?x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=s=>{s=String(s).trim().replace(/\s/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return s===''?NaN:Number(s)};
+const shown=(inp,v)=>!inp[5]||inp[5](v);
+const store={get(k){try{return JSON.parse(localStorage.getItem('sucro:'+k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem('sucro:'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('sucro:'+k)}catch(e){}}};
+const app=document.getElementById('app');
+const chev='<svg class="chev" width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2"><path d="m1.5 1.5 6 6-6 6"/></svg>';
+let query='';
+
+function home(){
+  const groups=[...new Set(C.map(c=>c.g))];
+  app.innerHTML=`<header class="top"><div class="wrap"><h1>Calculadora Sucroenergética</h1><p>${C.length} cálculos de cana, moenda, vapor, fábrica de açúcar e destilaria</p><input class="search" id="q" type="search" placeholder="Buscar cálculo (ex.: ATR, embebição, SJM)" autocomplete="off" aria-label="Buscar cálculo"></div></header><main class="wrap" id="lst"></main>`;
+  const q=document.getElementById('q');q.value=query;
+  const draw=()=>{const t=query.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+    const m=c=>!t||(c.t+' '+c.s+' '+c.g).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(t);
+    const h=groups.map(g=>{const it=C.filter(c=>c.g===g&&m(c));return it.length?`<section class="grp"><h2>${esc(g)}</h2><div class="list">${it.map(c=>`<a class="row" href="#${c.id}"><span class="rx"><span class="rt">${esc(c.t)}</span><span class="rs">${esc(c.s)}</span></span>${chev}</a>`).join('')}</div></section>`:''}).join('');
+    document.getElementById('lst').innerHTML=(h||`<p class="empty">Nenhum cálculo encontrado para “${esc(query)}”.</p>`)+`<p class="foot">Fórmulas de referência: Manual CONSECANA-SP (PCTS), Hugot e Dessin. Os resultados são estimativas de engenharia; confira com os dados e padrões da sua unidade.</p>`};
+  q.addEventListener('input',()=>{query=q.value;draw()});draw();
+}
+
+function detail(c){
+  const saved=store.get(c.id)||{};
+  const vals={};c.i.forEach(x=>vals[x[0]]=saved[x[0]]!==undefined?saved[x[0]]:(x[4]?x[3]:String(x[3]).replace('.',',')));
+  app.innerHTML=`<div class="bar"><div class="wrap"><button class="back" id="bk" aria-label="Voltar para a lista"><svg width="11" height="18" viewBox="0 0 11 18" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 1.5 1.8 9 9 16.5"/></svg> Cálculos</button><span class="g">${esc(c.g)}</span></div></div>
+  <div class="head"><div class="wrap"><h1>${esc(c.t)}</h1></div></div>
+  <main class="wrap det"><section class="res" id="res" aria-live="polite"></section>
+  <div style="display:grid;gap:20px"><section class="card inp"><h2>Dados de entrada</h2><form id="frm" novalidate></form><div class="acts"><button class="btn" id="rst" type="button">Restaurar exemplo</button></div></section>
+  <section class="card note"><h2>Como é calculado</h2>${c.n.split('|').map(p=>`<p>${esc(p)}</p>`).join('')}</section></div></main>`;
+  document.getElementById('bk').onclick=()=>{location.hash=''};
+  const frm=document.getElementById('frm');
+  frm.addEventListener('submit',e=>e.preventDefault());
+  const build=()=>{
+    const cur={};c.i.forEach(x=>cur[x[0]]=x[4]?vals[x[0]]:num(vals[x[0]]));
+    frm.innerHTML=c.i.filter(x=>shown(x,cur)).map(x=>{const id='i-'+c.id+'-'+x[0];
+      const ctl=x[4]?`<select id="${id}" data-k="${x[0]}">${x[4].map(o=>`<option value="${o[0]}"${o[0]===vals[x[0]]?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`
+        :`<input id="${id}" data-k="${x[0]}" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${esc(vals[x[0]])}">${x[2]?`<span class="u">${esc(x[2])}</span>`:''}`;
+      return `<div class="f"><label for="${id}">${esc(x[1])}</label><div class="fw">${ctl}</div></div>`}).join('');
+  };
+  const calc=()=>{
+    const v={};let bad=false;
+    c.i.forEach(x=>{if(x[4])v[x[0]]=vals[x[0]];});
+    c.i.forEach(x=>{if(!x[4]){v[x[0]]=num(vals[x[0]]);}});
+    c.i.forEach(x=>{if(!x[4]&&shown(x,v)&&!isFinite(v[x[0]]))bad=true});
+    const el=document.getElementById('res');
+    if(bad){el.innerHTML=`<div class="card hero"><div class="hl">Resultado</div><div class="err">Preencha todos os campos com números.</div></div>`;return}
+    let out;try{out=c.f(v)}catch(e){out={err:E1}}
+    if(out.err){el.innerHTML=`<div class="card hero"><div class="hl">Resultado</div><div class="err">${esc(out.err)}</div></div>`;return}
+    const p=out[0],rest=out.slice(1);
+    const kv=rest.filter(r=>!r.tb).map(r=>`<div class="kv"><span>${esc(r.l)}</span><b>${fm(r.v,r.d)}${r.u?`<small>${esc(r.u)}</small>`:''}</b></div>`).join('');
+    const tb=rest.filter(r=>r.tb).map(r=>`<div class="scroll"><table><thead><tr>${r.tb.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${r.r.map(row=>`<tr>${row.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('');
+    el.innerHTML=`<div class="card hero"><div class="hl">${esc(p.l)}</div><div class="hv">${fm(p.v,p.d)}<span class="hu">${esc(p.u)}</span></div>${tb}<div class="more">${kv}</div><div class="acts"><button class="btn pri" id="cp" type="button">Copiar resultados</button></div></div>`;
+    document.getElementById('cp').onclick=()=>{
+      const txt=c.t+'\n'+c.i.filter(x=>shown(x,v)).map(x=>`${x[1]}: ${x[4]?x[4].find(o=>o[0]===vals[x[0]])[1]:vals[x[0]]} ${x[2]}`.trim()).join('\n')+'\n—\n'+out.filter(r=>!r.tb).map(r=>`${r.l}: ${fm(r.v,r.d)} ${r.u}`.trim()).join('\n');
+      const ok=()=>toast('Resultados copiados');
+      try{navigator.clipboard.writeText(txt).then(ok,()=>toast('Não foi possível copiar'))}catch(e){toast('Não foi possível copiar')}
+    };
+  };
+  frm.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;vals[k]=e.target.value;store.set(c.id,vals);calc()});
+  frm.addEventListener('change',e=>{if(e.target.tagName==='SELECT'){const k=e.target.dataset.k;vals[k]=e.target.value;store.set(c.id,vals);build();calc()}});
+  document.getElementById('rst').onclick=()=>{store.del(c.id);c.i.forEach(x=>vals[x[0]]=x[4]?x[3]:String(x[3]).replace('.',','));build();calc();toast('Valores de exemplo restaurados')};
+  build();calc();
+}
+
+let tt;
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
+
+let lastY=0;
+function route(){
+  const id=location.hash.slice(1),c=C.find(x=>x.id===id);
+  if(c){lastY=window.scrollY;detail(c);window.scrollTo(0,0)}else{home();window.scrollTo(0,lastY)}
+}
+window.addEventListener('hashchange',route);
+route();
+if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+}
+</script>
+</body>
+</html>
